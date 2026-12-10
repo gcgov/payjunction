@@ -35,6 +35,9 @@ class requestPayment
 	public ?string $note                = null;
 
 
+	/**
+	 * @return array<string, string|int|float|bool> The params that are not null. Long text values are cut to the PayJunction length limits.
+	 */
 	public function toArray() : array {
 		$exp = [];
 
@@ -59,7 +62,8 @@ class requestPayment
 		}
 
 		foreach( get_object_vars( $this ) as $key => $value ) {
-			if( $value !== null ) {
+			//every property is a scalar or null; leave out the null ones
+			if( is_string( $key ) && ( is_string( $value ) || is_int( $value ) || is_float( $value ) || is_bool( $value ) ) ) {
 				$exp[ $key ] = $value;
 			}
 		}
@@ -68,6 +72,9 @@ class requestPayment
 	}
 
 
+	/**
+	 * @return array<string, string|int|float|bool>
+	 */
 	public function jsonSerialize() : array {
 		return $this->toArray();
 	}

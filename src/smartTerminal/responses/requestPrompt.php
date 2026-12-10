@@ -2,7 +2,7 @@
 namespace gcgov\payjunction\smartTerminal\responses;
 
 /**
- * @method requestPrompt static jsonDeserialize()
+ * @method static requestPrompt|requestPrompt[] jsonDeserialize( string|\stdClass|array<mixed> $json )
  */
 class requestPrompt extends \andrewsauder\jsonDeserialize\jsonDeserialize {
 
