@@ -48,14 +48,16 @@ class api {
 		try {
 			return $client->request( $method, $url, $options );
 		}
-		catch( \GuzzleHttp\Exception\ConnectException $e ) {
+		catch( \Psr\Http\Client\NetworkExceptionInterface $e ) {
+			//Guzzle 7: ConnectException. Guzzle 8: NetworkException and its subclasses (connect and timeout failures with no response)
 			throw new connectException( 'There was a problem connecting to the gateway.', $e->getCode(), $e );
 		}
 		catch( \GuzzleHttp\Exception\RequestException $e ) {
-			if( $e->hasResponse() ) {
-				$responseJson = json_decode( $e->getResponse()->getBody() );
-				if( isset( $responseJson->errors ) && count( $responseJson->errors ) > 0 ) {
-					$exception = new payjunctionException( $responseJson->errors[ 0 ]->message, $e->getCode(), $e );
+			$response = self::getExceptionResponse( $e );
+			if( $response !== null ) {
+				$responseJson = json_decode( (string) $response->getBody() );
+				if( isset( $responseJson->errors ) && is_array( $responseJson->errors ) && count( $responseJson->errors ) > 0 ) {
+					$exception = new payjunctionException( $responseJson->errors[ 0 ]->message ?? $e->getMessage(), $e->getCode(), $e );
 					foreach( $responseJson->errors as $error ) {
 						$exception->addError( $error->message ?? '', $error->parameter ?? '', $error->type ?? '' );
 					}
@@ -67,6 +69,22 @@ class api {
 		catch( \GuzzleHttp\Exception\GuzzleException $e ) {
 			throw new payjunctionException( $e->getMessage(), $e->getCode(), $e );
 		}
+	}
+
+
+	/**
+	 * Get the response from a Guzzle exception, if it has one.
+	 *
+	 * Guzzle 7: RequestException::getResponse() returns the response or null.
+	 * Guzzle 8: only ResponseException (a RequestException subclass) has getResponse().
+	 */
+	private static function getExceptionResponse( \Throwable $e ) : ?\Psr\Http\Message\ResponseInterface {
+		if( !method_exists( $e, 'getResponse' ) ) {
+			return null;
+		}
+		$response = $e->getResponse();
+
+		return $response instanceof \Psr\Http\Message\ResponseInterface ? $response : null;
 	}
 
 }

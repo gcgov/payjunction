@@ -9,7 +9,7 @@
   },
   "require": {
 	"php": ">=8.0",
-	"guzzlehttp/guzzle": "^7.9",
+	"guzzlehttp/guzzle": "^7.9 || ^8.0",
 	"andrewsauder/json-deserialize": "^3.0"
   }
 }
