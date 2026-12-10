@@ -2,9 +2,7 @@
 
 namespace gcgov\payjunction;
 
-use andrewsauder\jsonDeserialize\exceptions\jsonDeserializeException;
 use gcgov\payjunction\exceptions\configException;
-use gcgov\payjunction\exceptions\payjunctionException;
 use gcgov\payjunction\transaction\responses;
 
 class transaction
@@ -13,13 +11,14 @@ class transaction
 
 	/**
 	 * @param \gcgov\payjunction\config $config
+	 * @param  \GuzzleHttp\ClientInterface|null  $client Optional Guzzle client. Default: a new client with a 5 second timeout.
 	 *
 	 * @throws \gcgov\payjunction\exceptions\configException
 	 */
-	public function __construct( \gcgov\payjunction\config $config ) {
-		parent::__construct( $config );
+	public function __construct( \gcgov\payjunction\config $config, ?\GuzzleHttp\ClientInterface $client = null ) {
+		parent::__construct( $config, $client );
 
-		if( $this->config->getMerchantId()=='' ) {
+		if( $this->config->getMerchantId() == '' ) {
 			throw new configException( 'Merchant id is required in the PayJunction config to use the transactions module', 400 );
 		}
 	}
@@ -32,16 +31,11 @@ class transaction
 	 * @throws \gcgov\payjunction\exceptions\connectException
 	 * @throws \gcgov\payjunction\exceptions\payjunctionException
 	 */
-	public function getTransaction( string|int $transactionId ): responses\transaction {
+	public function getTransaction( string|int $transactionId ) : responses\transaction {
 
 		$guzzleResponse = $this->call( '/transactions/' . $transactionId, 'GET' );
 
-		try {
-			return responses\transaction::jsonDeserialize( $guzzleResponse->getBody()->getContents() );
-		}
-		catch( jsonDeserializeException $e ) {
-			throw new payjunctionException( $e->getMessage(), $e->getCode(), $e );
-		}
+		return $this->deserialize( responses\transaction::class, $guzzleResponse );
 	}
 
 }

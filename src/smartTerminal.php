@@ -3,9 +3,7 @@
 namespace gcgov\payjunction;
 
 
-use andrewsauder\jsonDeserialize\exceptions\jsonDeserializeException;
 use gcgov\payjunction\exceptions\configException;
-use gcgov\payjunction\exceptions\payjunctionException;
 use gcgov\payjunction\smartTerminal\params;
 use gcgov\payjunction\smartTerminal\responses;
 
@@ -16,11 +14,12 @@ class smartTerminal
 
 	/**
 	 * @param  \gcgov\payjunction\config  $config
+	 * @param  \GuzzleHttp\ClientInterface|null  $client Optional Guzzle client. Default: a new client with a 5 second timeout.
 	 *
 	 * @throws \gcgov\payjunction\exceptions\configException
 	 */
-	public function __construct( \gcgov\payjunction\config $config ) {
-		parent::__construct( $config );
+	public function __construct( \gcgov\payjunction\config $config, ?\GuzzleHttp\ClientInterface $client = null ) {
+		parent::__construct( $config, $client );
 
 		if( $this->config->getTerminalId() == '' && $this->config->getMerchantId() == '' ) {
 			throw new configException( 'Terminal and merchant ids are required in the PayJunction config to use the smart terminals module', 400 );
@@ -45,7 +44,7 @@ class smartTerminal
 	 * @throws \gcgov\payjunction\exceptions\payjunctionException
 	 */
 	public function reset() : bool {
-		$guzzleResponse = $this->call( '/smartterminals/' . $this->config->getTerminalId() . '/main', 'POST' );
+		$this->call( '/smartterminals/' . $this->config->getTerminalId() . '/main', 'POST' );
 
 		return true;
 	}
@@ -68,12 +67,7 @@ class smartTerminal
 
 		$guzzleResponse = $this->call( '/smartterminals/' . $this->config->getTerminalId() . '/request-signature', 'POST', $options );
 
-		try {
-			return responses\requestSignature::jsonDeserialize( $guzzleResponse->getBody()->getContents() );
-		}
-		catch( jsonDeserializeException $e ) {
-			throw new payjunctionException( $e->getMessage(), $e->getCode(), $e );
-		}
+		return $this->deserialize( responses\requestSignature::class, $guzzleResponse );
 	}
 
 
@@ -82,6 +76,9 @@ class smartTerminal
 	 * @param  string[]   $buttons
 	 *
 	 * @return \gcgov\payjunction\smartTerminal\responses\requestPrompt
+	 *
+	 * @throws \gcgov\payjunction\exceptions\connectException
+	 * @throws \gcgov\payjunction\exceptions\payjunctionException
 	 */
 	public function requestPrompt( string $text, array $buttons ) : responses\requestPrompt {
 		//build the form body by hand to keep the repeated buttons[] key
@@ -102,12 +99,7 @@ class smartTerminal
 
 		$guzzleResponse = $this->call( '/smartterminals/' . $this->config->getTerminalId() . '/request-prompt', 'POST', $options );
 
-		try {
-			return responses\requestPrompt::jsonDeserialize( $guzzleResponse->getBody()->getContents() );
-		}
-		catch( jsonDeserializeException $e ) {
-			throw new payjunctionException( $e->getMessage(), $e->getCode(), $e );
-		}
+		return $this->deserialize( responses\requestPrompt::class, $guzzleResponse );
 	}
 
 
@@ -116,8 +108,11 @@ class smartTerminal
 	 * @param  \gcgov\payjunction\smartTerminal\params\requestPayment|null  $params Optional params
 	 *
 	 * @return \gcgov\payjunction\smartTerminal\responses\requestPayment
+	 *
+	 * @throws \gcgov\payjunction\exceptions\connectException
+	 * @throws \gcgov\payjunction\exceptions\payjunctionException
 	 */
-	public function requestPayment( float $amountBase, ?params\requestPayment $params=null ) : responses\requestPayment {
+	public function requestPayment( float $amountBase, ?params\requestPayment $params = null ) : responses\requestPayment {
 		$options = [
 			'form_params' => [
 				'terminalId' => $this->config->getMerchantId(),
@@ -127,18 +122,13 @@ class smartTerminal
 
 		//add optional params
 		$paramsArray = $params?->toArray() ?? [];
-		if(count($paramsArray)>0) {
+		if( count( $paramsArray ) > 0 ) {
 			$options['form_params'] = array_merge( $options['form_params'], $paramsArray );
 		}
 
 		$guzzleResponse = $this->call( '/smartterminals/' . $this->config->getTerminalId() . '/request-payment', 'POST', $options );
 
-		try {
-			return responses\requestPayment::jsonDeserialize( $guzzleResponse->getBody()->getContents() );
-		}
-		catch( jsonDeserializeException $e ) {
-			throw new payjunctionException( $e->getMessage(), $e->getCode(), $e );
-		}
+		return $this->deserialize( responses\requestPayment::class, $guzzleResponse );
 	}
 
 
@@ -153,12 +143,7 @@ class smartTerminal
 	public function status( string $requestId ) : responses\status {
 		$guzzleResponse = $this->call( '/smartterminals/requests/' . $requestId );
 
-		try {
-			return responses\status::jsonDeserialize( $guzzleResponse->getBody()->getContents() );
-		}
-		catch( jsonDeserializeException $e ) {
-			throw new payjunctionException( $e->getMessage(), $e->getCode(), $e );
-		}
+		return $this->deserialize( responses\status::class, $guzzleResponse );
 	}
 
 

@@ -1,7 +1,9 @@
 <?php
 namespace gcgov\payjunction\smartTerminal\responses;
 
-/** @method requestPayment static jsonDeserialize() */
+/**
+ * @method static requestPayment|requestPayment[] jsonDeserialize( string|\stdClass|array<mixed> $json )
+ */
 class requestPayment extends \andrewsauder\jsonDeserialize\jsonDeserialize {
 
 	public string $requestPaymentId = '';
