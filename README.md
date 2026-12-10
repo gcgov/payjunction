@@ -4,7 +4,7 @@
 See https://developer.payjunction.com/ for full PayJunction API documentation. This package is not affiliated with or supported by PayJunction.
 
 ## Requirements
-* PHP 8.1 or later
+* PHP 8.3 or later
 * Guzzle 7.9 or later, or Guzzle 8
 
 ## SmartTerminals
@@ -73,4 +73,4 @@ Run each check on its own:
 | `composer cs-check` | PHP CS Fixer, report only |
 | `composer cs-fix` | PHP CS Fixer, fix the files |
 
-GitHub Actions runs the tests on PHP 8.1 to 8.5 with Guzzle 7 and Guzzle 8. It also runs PHPStan and PHP CS Fixer on every push and pull request.
+GitHub Actions runs the tests on PHP 8.3 to 8.5 with Guzzle 7 and Guzzle 8. It also runs PHPStan and PHP CS Fixer on every push and pull request.
