@@ -84,12 +84,21 @@ class smartTerminal
 	 * @return \gcgov\payjunction\smartTerminal\responses\requestPrompt
 	 */
 	public function requestPrompt( string $text, array $buttons ) : responses\requestPrompt {
-		$options = [
-			'body' => 'terminalId='.$this->config->getMerchantId().'&text='.htmlspecialchars($text)
+		//build the form body by hand to keep the repeated buttons[] key
+		$fields = [
+			'terminalId=' . urlencode( $this->config->getMerchantId() ),
+			'text=' . urlencode( htmlspecialchars( $text ) )
 		];
-		foreach($buttons as $button) {
-			$options['body'] .= '&buttons[]='.$button;
+		foreach( $buttons as $button ) {
+			$fields[] = urlencode( 'buttons[]' ) . '=' . urlencode( (string) $button );
 		}
+
+		$options = [
+			'headers' => [
+				'Content-Type' => 'application/x-www-form-urlencoded'
+			],
+			'body'    => implode( '&', $fields )
+		];
 
 		$guzzleResponse = $this->call( '/smartterminals/' . $this->config->getTerminalId() . '/request-prompt', 'POST', $options );
 
@@ -117,7 +126,7 @@ class smartTerminal
 		];
 
 		//add optional params
-		$paramsArray = $params->toArray();
+		$paramsArray = $params?->toArray() ?? [];
 		if(count($paramsArray)>0) {
 			$options['form_params'] = array_merge( $options['form_params'], $paramsArray );
 		}
